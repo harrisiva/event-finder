@@ -2,21 +2,7 @@
 
 An agent skill that finds, checks and scores tech events once a month, and emails you at most one pick and two backups.
 
-```mermaid
-flowchart TD
-    S[Search next month's events] --> Q[Quick first pass<br/>drop wrong month, wrong region, online only]
-    Q --> R{Builders in the room?}
-    R -- no --> X[Ruled out or on watch]
-    R -- yes --> B{Within your all-in budget?}
-    B -- no --> X
-    B -- yes --> SC[Score out of 30]
-    SC --> E[Email: one pick, up to two backups]
-    E --> A{Going?}
-    A -- yes --> C[On your calendar with a reminder]
-    A -- no --> N[Next backup offered once]
-    E -. about a week before the month .-> RC[Re-check: new events, missing dates and prices]
-    RC -. only if something changed .-> E
-```
+![How the monthly event pick works](docs/how-it-works.svg)
 
 ## What it does
 
@@ -56,6 +42,7 @@ flowchart TD
 | `.claude/skills/monthly-event-pick/sources.example.md` | A starting source list. The local section is an example for one region; setup replaces it with sources for your city |
 | `.claude/skills/monthly-event-pick/scripts/render_email.py` | Builds the email's HTML from the run's results |
 | `AGENTS.md` | Instructions for an agent working in this repository |
+| `docs/how-it-works.svg` | The diagram above |
 | `data/` | Yours, created at setup and never committed: settings, event log, source list and run write-ups |
 
 ## Changing it for yourself
@@ -78,7 +65,33 @@ No run has had its token usage recorded yet, so these figures are worked out fro
 - "Total input" is the larger and more honest figure for cost. An agent re-reads everything so far on every step, so the total is roughly the number of steps times the average size of the conversation. With prompt caching, most of those re-read tokens are charged at the cheaper cached rate.
 - For scale: one test month that reused earlier findings ended with 13 events in the log. A fresh run in a busy month will read more pages than that.
 
-After your first run, check the usage your agent reports for that session and trust it over this table.
+### What that costs on Claude Opus 5.6
+
+This prices the token estimate above at the Claude API's list prices for Claude Opus 5.6 (`claude-opus-5-6`), in US dollars. It is an estimate built on an estimate, not a bill.
+
+| | Low | Typical | High |
+|---|---|---|---|
+| Monthly run | about $2 | about $4 to $5 | about $11 |
+| Re-check | about $0.40 | about $1 | about $2 |
+
+Prices used, read from [Anthropic's pricing page](https://platform.claude.com/docs/en/about-claude/pricing) on 27 Dec 2026, per million tokens: $4 input, $5 cache write (5 minute), $0.20 cache read, $20 output. Web search on the API is $10 per 1,000 searches and is included above. Fetching a page has no fee beyond its tokens.
+
+How each part is priced:
+
+- **New content** (search results, pages, the skill files) is charged once at the cache write price: about 110,000 to 575,000 tokens for a monthly run, so $0.55 to $2.90.
+- **Re-read content** is charged at the cache read price on every later step: about 3 to 30 million tokens, so $0.60 to $6.00.
+- **Output** is charged at the output price. This assumes 20,000 to 75,000 tokens: the log, run file and email data, plus the short notes and tool calls on each step. That is $0.40 to $1.50.
+- **Searches:** 15 to 30 at one cent each, so $0.15 to $0.30.
+- **Typical monthly run:** 20 searches, 40 pages at about 5,000 tokens each, 75 steps, a conversation that averages about 150,000 tokens, and 40,000 tokens of output. That is about 250,000 new tokens ($1.25), 11 million re-read ($2.20), output ($0.80) and searches ($0.20).
+
+Things that move the number:
+
+- **Caching matters most.** Without prompt caching, the re-read tokens are charged at the full $4 input price, and a monthly run would cost roughly $12 to $120. Agents such as Claude Code cache by default, but a step that waits longer than the cache lifetime pays to write the cache again.
+- The token counts assume about 4 characters a token. Recent Claude models count roughly 30 percent more tokens for the same text, so the cost could be that much higher.
+- Other models scale with their prices. The pricing page lists them.
+- On a Claude subscription plan you are not billed per token. A run counts toward your plan's usage limits instead.
+
+After your first run, check the usage your agent reports for that session and trust it over these tables.
 
 ## Privacy
 
