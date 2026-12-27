@@ -1,0 +1,6 @@
+# Personal settings, event log, sources and run write-ups. Created at setup.
+data/
+
+__pycache__/
+*.pyc
+.DS_Store
